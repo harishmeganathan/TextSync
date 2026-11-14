@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TextSync - Instant Cross-Device Text Sync</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center p-4 sm:p-8 relative">
+
+    <!-- Help Instructions Modal -->
+    <div id="helpModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-opacity">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full shadow-2xl relative">
+            <h3 class="text-xl font-black text-emerald-400 mb-4">How to use TextSync</h3>
+            <div class="space-y-4 text-sm text-slate-300">
+                <p><strong class="text-white">The Public Room (Default):</strong> You are here automatically. Anything pasted here is visible to anyone and auto-deletes after 1 hour. Great for quick transfers on shared computers.</p>
+                <p><strong class="text-white">Private Rooms:</strong> Type a secret word (e.g., <code class="text-emerald-400">my-laptop-99</code>) and click Connect. Only people with that exact word can see your text, and it stays until you manually delete it.</p>
+            </div>
+            <button onclick="toggleHelp()" class="mt-6 w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl transition">Got it</button>
+        </div>
+    </div>
+
+    <button onclick="toggleHelp()"
+        class="absolute top-4 right-4 sm:top-8 sm:right-8 w-10 h-10 flex items-center justify-center rounded-full border border-slate-700 text-slate-500 hover:bg-slate-800 hover:text-emerald-400 transition font-bold text-lg shadow-lg" title="Help">
+        ?
+    </button>
+
+    <div class="w-full max-w-xl space-y-6 mt-8 sm:mt-4">
+        <header class="text-center">
+            <h1 class="text-3xl font-black tracking-tight text-emerald-400">TextSync</h1>
+            <p class="text-sm text-slate-400 mt-1">Instant cross-device text and code sync.</p>
+        </header>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex gap-2 shadow-lg">
+            <input type="password" id="roomKeyInput" placeholder="Secret Room Key..."
+                onkeydown="if(event.key === 'Enter' && !this.disabled) changeRoom()"
+                class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-sm focus:outline-none focus:border-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed transition font-mono">
+            <button id="connectBtn" onclick="changeRoom()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-6 rounded-lg text-sm transition">
+                Connect
+            </button>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl space-y-3">
+            <textarea id="clipInput" rows="4" placeholder="Paste text or code snippet here..."
+                class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm focus:outline-none focus:border-emerald-500 transition"></textarea>
+
+            <div class="flex justify-between items-center">
+                <div class="relative flex items-center">
+                    <span class="text-xs text-slate-500">Status: <span id="currentRoomDisplay" class="text-emerald-400 font-mono">public</span></span>
+                    <span id="syncStatus" class="absolute top-full left-0 pt-1 text-[10px] font-mono text-slate-400 whitespace-nowrap"></span>
+                </div>
+
+                <button onclick="sendClip()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-5 py-2 rounded-xl text-sm transition">
+                    Sync Now
+                </button>
+            </div>
+        </div>
+
+        <div>
+            <div class="flex justify-between items-center mb-3">
+                <h2 id="streamTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Connected to: <span class="text-emerald-400 lowercase">public</span></h2>
+                <button id="exitBtn" onclick="exitToPublic()" class="hidden bg-slate-800 hover:bg-red-500/20 text-slate-400 hover:text-red-400 px-3 py-1.5 rounded-md text-[10px] uppercase font-bold tracking-wider transition">Leave Room</button>
+            </div>
+            <div id="feed" class="space-y-3"></div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://kdsnlvozpdnbymaurpfh.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtkc25sdm96cGRuYnltYXVycGZoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk1NjMxNTMsImV4cCI6MjEwNTEzOTE1M30.Nles57fcZaD7tLSTpxUA9XUe7Bjhk7h8DpkLbJoFUg4';
+
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let currentRoom = 'public';
+        let realtimeChannel = null;
+
+        function toggleHelp() {
+            const modal = document.getElementById('helpModal');
+            modal.classList.toggle('hidden');
+        }
+
+        function exitToPublic() {
+            const keyInput = document.getElementById('roomKeyInput');
+            keyInput.disabled = false;
+            keyInput.value = '';
+            changeRoom();
+        }
+
+        function changeRoom() {
+            const keyInput = document.getElementById('roomKeyInput');
+            const rawKey = keyInput.value.trim();
+
+            if (rawKey.toLowerCase() === 'public') {
+                alert("The word 'public' is reserved. Please choose a different secret key, or leave the box blank to use the public burner.");
+                return;
+            }
+
+            currentRoom = rawKey || 'public';
+            document.getElementById('currentRoomDisplay').innerText = (currentRoom === 'public') ? 'public' : 'private';
+
+            const exitBtn = document.getElementById('exitBtn');
+            const connectBtn = document.getElementById('connectBtn');
+            const streamTitle = document.getElementById('streamTitle');
+
+            if (currentRoom === 'public') {
+                exitBtn.classList.add('hidden');
+                connectBtn.classList.remove('hidden');
+                keyInput.disabled = false;
+                keyInput.type = 'password';
+                keyInput.value = '';
+                keyInput.placeholder = 'Secret Room Key...';
+                streamTitle.innerHTML = 'Connected to: <span class="text-emerald-400 lowercase">public</span>';
+            } else {
+                exitBtn.classList.remove('hidden');
+                connectBtn.classList.add('hidden');
+                keyInput.disabled = true;
+                keyInput.type = 'text';
+                keyInput.value = currentRoom;
+                streamTitle.innerHTML = `Connected to: <span class="text-emerald-400 lowercase">${currentRoom}</span>`;
+            }
+
+            fetchClips();
+            setupRealtime();
+        }
+
+        async function fetchClips() {
+            const { data, error } = await supabaseClient
+                .from('clips')
+                .select('*')
+                .eq('room', currentRoom)
+                .order('created_at', { ascending: false })
+                .limit(50);
+
+            if (error) return console.error('Error fetching:', error);
+            renderFeed(data);
+        }
+
+        async function sendClip() {
+            const input = document.getElementById('clipInput');
+            const content = input.value.trim();
+            if (!content) return;
+
+            const syncStatus = document.getElementById('syncStatus');
+            syncStatus.innerText = 'Syncing...';
+            syncStatus.className = 'absolute top-full left-0 pt-1 text-[10px] font-mono text-slate-400 whitespace-nowrap';
+
+            const { error } = await supabaseClient
+                .from('clips')
+                .insert([{ content: content, room: currentRoom }]);
+
+            if (error) {
+                syncStatus.innerText = 'Failed to sync.';
+                syncStatus.className = 'absolute top-full left-0 pt-1 text-[10px] font-mono text-red-400 whitespace-nowrap';
+                console.error(error);
+            } else {
+                input.value = '';
+                syncStatus.innerText = 'Synced!';
+                syncStatus.className = 'absolute top-full left-0 pt-1 text-[10px] font-mono text-emerald-400 whitespace-nowrap';
+                setTimeout(() => syncStatus.innerText = '', 2000);
+            }
+        }
+
+        async function deleteClip(id) {
+            const { error } = await supabaseClient
+                .from('clips')
+                .delete()
+                .eq('id', id);
+
+            if (error) {
+                alert("Failed to delete clip.");
+            } else {
+                fetchClips();
+            }
+        }
+
+        function renderFeed(clips) {
+            const feed = document.getElementById('feed');
+            feed.innerHTML = clips.map(clip => `
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 relative group hover:border-slate-700 transition">
+                    <pre class="whitespace-pre-wrap font-mono text-sm text-slate-300 break-all">${escapeHtml(clip.content)}</pre>
+                    <div class="mt-2 flex justify-between items-center border-t border-slate-800 pt-3 mt-3">
+                        <span class="text-[10px] text-slate-500 font-mono">${new Date(clip.created_at).toLocaleTimeString()}</span>
+                        <div class="flex gap-2">
+                            ${currentRoom !== 'public' ? `<button onclick="deleteClip('${clip.id}')" class="bg-red-500/10 hover:bg-red-500/20 text-red-400 px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition">Delete</button>` : ''}
+                            <button onclick="navigator.clipboard.writeText('${escapeQuotes(clip.content)}') " class="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition">Copy</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function escapeHtml(text) { return text.replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">"); }
+        function escapeQuotes(text) { return text.replace(/'/g, "\\'").replace(/"/g, '"'); }
+
+        function setupRealtime() {
+            if (realtimeChannel) supabaseClient.removeChannel(realtimeChannel);
+
+            realtimeChannel = supabaseClient.channel(`room:${currentRoom}`)
+                .on('postgres_changes', {
+                    event: '*',
+                    schema: 'public',
+                    table: 'clips',
+                    filter: `room=eq.${currentRoom}`
+                }, payload => {
+                    fetchClips();
+                })
+                .subscribe();
+        }
+
+        fetchClips();
+        setupRealtime();
+    </script>
+</body>
+</html>
