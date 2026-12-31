@@ -10,8 +10,12 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
     <style>
-        .hljs { background: transparent !important; padding: 0 !important; }
-        pre { scrollbar-width: thin; scrollbar-color: #334155 transparent; }
+        :root { color-scheme: dark; }
+        .hljs { background: transparent !important; padding: 0 !important; display: inline !important; overflow: visible !important; }
+        pre, textarea, .custom-scroll { scrollbar-width: thin; scrollbar-color: #475569 transparent; }
+        pre::-webkit-scrollbar, textarea::-webkit-scrollbar, .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        pre::-webkit-scrollbar-track, textarea::-webkit-scrollbar-track, .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        pre::-webkit-scrollbar-thumb, textarea::-webkit-scrollbar-thumb, .custom-scroll::-webkit-scrollbar-thumb { background: #475569; border-radius: 9999px; }
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center p-4 sm:p-8 relative">
@@ -116,9 +120,26 @@
                     <span id="syncStatus" class="absolute top-full left-0 pt-1 text-[10px] font-mono text-slate-400 whitespace-nowrap"></span>
                 </div>
 
-                <button onclick="sendText()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-5 py-2 rounded-xl text-sm transition">
-                    Sync Now
-                </button>
+                <div class="flex items-center gap-2">
+                    <!-- Custom Language Dropdown -->
+                    <div id="langDropdown" class="relative">
+                        <button type="button" onclick="toggleLangMenu(event)"
+                            class="bg-slate-950 border border-slate-800 hover:border-slate-700 text-slate-300 text-xs font-mono rounded-xl px-3 py-2 flex items-center justify-between gap-2 min-w-[115px] focus:outline-none focus:border-emerald-500 transition">
+                            <span id="langSelectedLabel">Auto</span>
+                            <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </button>
+
+                        <div id="langMenu"
+                            class="hidden absolute right-0 mt-1.5 w-44 max-h-64 overflow-y-auto custom-scroll bg-slate-900 border border-slate-700 rounded-xl shadow-2xl py-1 z-40 text-xs font-mono">
+                        </div>
+                    </div>
+
+                    <button onclick="sendText()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-5 py-2 rounded-xl text-sm transition">
+                        Sync Now
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -138,19 +159,108 @@
         const SUPABASE_ANON_KEY = 'sb_publishable_FvlFVo78L-c0UlBir4h8IA_dcDCNCaB';
 
         const ALLOWED_LANGS = [
-            'xml', 'javascript', 'typescript', 'python', 'css', 'sql',
-            'json', 'bash', 'java', 'c', 'cpp', 'csharp', 'go', 'rust', 'php'
+            'xml', 'css', 'scss', 'javascript', 'typescript', 'python',
+            'java', 'c', 'cpp', 'csharp', 'go', 'rust', 'php', 'ruby',
+            'swift', 'kotlin', 'sql', 'json', 'yaml', 'markdown',
+            'bash', 'graphql', 'r', 'lua', 'perl', 'ini', 'diff', 'makefile'
+        ];
+
+        const LANG_OPTIONS = [
+            { value: 'auto', label: 'Auto' },
+            { value: 'text', label: 'Plain Text' },
+            { group: 'Languages' },
+            { value: 'bash', label: 'Bash' },
+            { value: 'c', label: 'C' },
+            { value: 'cpp', label: 'C++' },
+            { value: 'csharp', label: 'C#' },
+            { value: 'css', label: 'CSS' },
+            { value: 'diff', label: 'Diff' },
+            { value: 'go', label: 'Go' },
+            { value: 'graphql', label: 'GraphQL' },
+            { value: 'html', label: 'HTML' },
+            { value: 'ini', label: 'INI / TOML' },
+            { value: 'java', label: 'Java' },
+            { value: 'javascript', label: 'JavaScript' },
+            { value: 'json', label: 'JSON' },
+            { value: 'kotlin', label: 'Kotlin' },
+            { value: 'lua', label: 'Lua' },
+            { value: 'markdown', label: 'Markdown' },
+            { value: 'perl', label: 'Perl' },
+            { value: 'php', label: 'PHP' },
+            { value: 'python', label: 'Python' },
+            { value: 'r', label: 'R' },
+            { value: 'ruby', label: 'Ruby' },
+            { value: 'rust', label: 'Rust' },
+            { value: 'scss', label: 'SCSS' },
+            { value: 'sql', label: 'SQL' },
+            { value: 'swift', label: 'Swift' },
+            { value: 'typescript', label: 'TypeScript' },
+            { value: 'yaml', label: 'YAML' }
         ];
 
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         let currentRoom = 'public';
         let currentToken = null;
+        let selectedLang = 'auto';
         let modalMode = 'create'; // 'create' | 'enter'
         let realtimeChannel = null;
         let textsCache = [];
 
         const textInputEl = document.getElementById('textInput');
+
+        // Build custom language menu
+        function initLangMenu() {
+            const menu = document.getElementById('langMenu');
+            menu.innerHTML = '';
+
+            LANG_OPTIONS.forEach(opt => {
+                if (opt.group) {
+                    const header = document.createElement('div');
+                    header.className = 'px-3 py-1.5 mt-1 text-[10px] uppercase tracking-wider text-slate-500 border-t border-slate-800 select-none';
+                    header.textContent = opt.group;
+                    menu.appendChild(header);
+                } else {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.dataset.value = opt.value;
+                    btn.className = 'w-full text-left px-3 py-1.5 text-slate-300 hover:bg-slate-800 hover:text-emerald-400 transition flex items-center justify-between';
+                    btn.textContent = opt.label;
+                    btn.onclick = () => selectLang(opt.value, opt.label);
+                    menu.appendChild(btn);
+                }
+            });
+            updateLangMenuHighlight();
+        }
+
+        function toggleLangMenu(event) {
+            event.stopPropagation();
+            document.getElementById('langMenu').classList.toggle('hidden');
+        }
+
+        function selectLang(value, label) {
+            selectedLang = value;
+            document.getElementById('langSelectedLabel').textContent = label;
+            document.getElementById('langMenu').classList.add('hidden');
+            updateLangMenuHighlight();
+        }
+
+        function updateLangMenuHighlight() {
+            document.querySelectorAll('#langMenu button').forEach(btn => {
+                const isActive = btn.dataset.value === selectedLang;
+                btn.classList.toggle('bg-emerald-500/10', isActive);
+                btn.classList.toggle('text-emerald-400', isActive);
+                btn.classList.toggle('font-bold', isActive);
+            });
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', (e) => {
+            const dropdown = document.getElementById('langDropdown');
+            if (dropdown && !dropdown.contains(e.target)) {
+                document.getElementById('langMenu').classList.add('hidden');
+            }
+        });
 
         // Ctrl+Enter (or Cmd+Enter on Mac) to sync
         textInputEl.addEventListener('keydown', (e) => {
@@ -252,8 +362,12 @@
         }
 
         async function sendText() {
-            const content = textInputEl.value.trim();
+            let content = textInputEl.value.trim();
             if (!content) return;
+
+            if (selectedLang !== 'auto') {
+                content = `\`\`\`${selectedLang}\n${content}\n\`\`\``;
+            }
 
             const syncStatus = document.getElementById('syncStatus');
             syncStatus.textContent = 'Syncing...';
@@ -271,6 +385,7 @@
                 console.error(error);
             } else {
                 textInputEl.value = '';
+                selectLang('auto', 'Auto');
                 syncStatus.textContent = 'Synced!';
                 syncStatus.className = 'absolute top-full left-0 pt-1 text-[10px] font-mono text-emerald-400 whitespace-nowrap';
                 setTimeout(() => syncStatus.textContent = '', 2000);
@@ -296,12 +411,26 @@
             }
         }
 
+        function parseContent(raw) {
+            const match = raw.match(/^```(\w+)\n([\s\S]*?)\n```$/);
+            if (match) {
+                return { forcedLang: match[1].toLowerCase(), text: match[2] };
+            }
+            return { forcedLang: null, text: raw };
+        }
+
+        function looksLikeCode(text) {
+            return /[a-zA-Z_]\w*\(|[{}]|=>|==|!=|<=|>=|&&|\|\||::|->|:=|<\/?[a-z][\w-]*[\s>]|^\s*(#{1,6}\s|[-*]\s|\/\/|\/\*|import\s|from\s|def\s|class\s|function\s|const\s|let\s|var\s|SELECT\s|CREATE\s)/m.test(text);
+        }
+
         async function copyText(index, btn) {
             const item = textsCache[index];
             if (!item) return;
 
+            const { text } = parseContent(item.content);
+
             try {
-                await navigator.clipboard.writeText(item.content);
+                await navigator.clipboard.writeText(text);
                 const original = btn.textContent;
                 btn.textContent = 'Copied!';
                 setTimeout(() => btn.textContent = original, 1500);
@@ -327,25 +456,37 @@
                 card.className = 'bg-slate-900 border border-slate-800 rounded-xl p-4 hover:border-slate-700 transition';
 
                 const pre = document.createElement('pre');
-                pre.className = 'whitespace-pre-wrap break-words font-mono text-sm text-slate-300 max-h-72 overflow-y-auto';
-
+                const { forcedLang, text } = parseContent(item.content);
                 const code = document.createElement('code');
                 let detectedLang = null;
 
-                if (window.hljs && item.content.length >= 15) {
-                    const result = hljs.highlightAuto(item.content, ALLOWED_LANGS);
-                    if (result.relevance >= 5 && result.language) {
+                if (window.hljs && forcedLang && forcedLang !== 'text') {
+                    const hljsLang = forcedLang === 'html' ? 'xml' : forcedLang;
+                    if (hljs.getLanguage(hljsLang)) {
+                        code.innerHTML = hljs.highlight(text, { language: hljsLang }).value;
+                        code.className = `hljs language-${hljsLang}`;
+                        detectedLang = forcedLang;
+                    } else {
+                        code.textContent = text;
+                    }
+                } else if (window.hljs && !forcedLang && text.length >= 15 && looksLikeCode(text)) {
+                    const result = hljs.highlightAuto(text, ALLOWED_LANGS);
+                    if (result.relevance >= 3 && result.language) {
                         code.innerHTML = result.value;
                         code.className = `hljs language-${result.language}`;
-                        detectedLang = (result.language === 'xml' && /<!doctype|<html|<div|<head|<body|<script/i.test(item.content))
+                        detectedLang = (result.language === 'xml' && /<!doctype|<html|<div|<head|<body|<script/i.test(text))
                             ? 'html'
                             : result.language;
                     } else {
-                        code.textContent = item.content;
+                        code.textContent = text;
                     }
                 } else {
-                    code.textContent = item.content;
+                    code.textContent = text;
                 }
+
+                pre.className = detectedLang
+                    ? 'whitespace-pre font-mono text-sm text-slate-300 max-h-72 overflow-auto pb-2'
+                    : 'whitespace-pre-wrap break-words font-mono text-sm text-slate-300 max-h-72 overflow-y-auto';
 
                 pre.appendChild(code);
 
@@ -413,6 +554,7 @@
         }
 
         // Initial load
+        initLangMenu();
         connectToRoom('public', null);
     </script>
 </body>
