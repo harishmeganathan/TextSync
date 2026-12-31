@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 56" width="320" height="56" role="img" aria-label="TextSync">
+  <g transform="translate(62, 10)">
+    <path d="M19.5 3L4.5 21h10.5l-1.5 12 15-18H18l1.5-12z" fill="#34d399" />
+  </g>
+  <text x="108" y="39" fill="#34d399" font-family="system-ui, -apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Roboto, sans-serif" font-size="32" font-weight="900" letter-spacing="-0.8">TextSync</text>
+</svg>
