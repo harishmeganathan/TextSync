@@ -2,7 +2,7 @@
 
 <img src="./header.svg" alt="TextSync" height="44" />
 
-**Instant cross-device text and code sync.**
+**Instant cross-device text and code sync**
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-TextSync-10b981?style=for-the-badge&logo=githubpages&logoColor=white)](https://harishmeganathan.github.io/TextSync/)
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL_%2B_Realtime-3ecf8e?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
