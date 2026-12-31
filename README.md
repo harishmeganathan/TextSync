@@ -1,6 +1,9 @@
 <div align="center">
 
-# ⚡ TextSync
+<h1>
+  <img src="./favicon.svg" width="32" height="32" align="absmiddle" alt="TextSync" />
+  TextSync
+</h1>
 
 **Instant cross-device text and code sync — no accounts, no installs, no friction.**
 
