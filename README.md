@@ -8,9 +8,7 @@
 **Instant cross-device text and code sync — no accounts, no installs, no friction.**
 
 <p>
-  <a href="https://harishmeganathan.github.io/TextSync/">
-    <img src="https://img.shields.io/badge/Live_Demo-10B981?style=for-the-badge&logo=githubpages&logoColor=020617" alt="Live Demo" />
-  </a>
+  <a href="https://harishmeganathan.github.io/TextSync/"><img src="https://img.shields.io/badge/Live_Demo-10B981?style=for-the-badge&logo=githubpages&logoColor=020617" alt="Live Demo" /></a>
   <img src="https://img.shields.io/badge/Supabase-3FCF8E?style=for-the-badge&logo=supabase&logoColor=020617" alt="Supabase" />
   <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
   <img src="https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
