@@ -4,9 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TextSync - Instant Cross-Device Text Sync</title>
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2334d399'%3E%3Cpath d='M13 2L3 14h7l-1 8 10-12h-7l1-8z'/%3E%3C/svg%3E">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <style>
+        .hljs { background: transparent !important; padding: 0 !important; }
+    </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center p-4 sm:p-8 relative">
 
@@ -61,7 +66,9 @@
     <div class="w-full max-w-xl space-y-6 mt-8 sm:mt-4">
         <header class="text-center">
             <h1 class="text-3xl font-black tracking-tight text-emerald-400 flex items-center justify-center gap-2">
-                <img src="./favicon.svg" alt="" class="w-7 h-7">
+                <svg class="w-7 h-7 fill-emerald-400" viewBox="0 0 24 24">
+                    <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/>
+                </svg>
                 TextSync
             </h1>
             <p class="text-sm text-slate-400 mt-1">Instant cross-device text and code sync.</p>
@@ -314,11 +321,31 @@
                 card.className = 'bg-slate-900 border border-slate-800 rounded-xl p-4 hover:border-slate-700 transition';
 
                 const pre = document.createElement('pre');
-                pre.className = 'whitespace-pre-wrap font-mono text-sm text-slate-300 break-all';
-                pre.textContent = item.content;
+                pre.className = 'whitespace-pre-wrap break-words font-mono text-sm text-slate-300 max-h-72 overflow-y-auto';
+
+                const code = document.createElement('code');
+                let detectedLang = null;
+
+                if (window.hljs && item.content.length >= 15) {
+                    const result = hljs.highlightAuto(item.content);
+                    if (result.relevance >= 5 && result.language) {
+                        code.innerHTML = result.value;
+                        code.className = `hljs language-${result.language}`;
+                        detectedLang = result.language;
+                    } else {
+                        code.textContent = item.content;
+                    }
+                } else {
+                    code.textContent = item.content;
+                }
+
+                pre.appendChild(code);
 
                 const footer = document.createElement('div');
                 footer.className = 'flex justify-between items-center border-t border-slate-800 pt-3 mt-3';
+
+                const meta = document.createElement('div');
+                meta.className = 'flex items-center gap-2';
 
                 const time = document.createElement('span');
                 time.className = 'text-[10px] text-slate-500 font-mono';
@@ -326,6 +353,14 @@
                     dateStyle: 'medium',
                     timeStyle: 'short'
                 });
+                meta.appendChild(time);
+
+                if (detectedLang) {
+                    const langBadge = document.createElement('span');
+                    langBadge.className = 'text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-800 text-emerald-400 border border-slate-700';
+                    langBadge.textContent = detectedLang;
+                    meta.appendChild(langBadge);
+                }
 
                 const actions = document.createElement('div');
                 actions.className = 'flex gap-2';
@@ -344,7 +379,7 @@
                 copyBtn.onclick = () => copyText(index, copyBtn);
                 actions.appendChild(copyBtn);
 
-                footer.append(time, actions);
+                footer.append(meta, actions);
                 card.append(pre, footer);
                 feed.appendChild(card);
             });
