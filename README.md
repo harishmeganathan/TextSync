@@ -1,9 +1,11 @@
 <div align="center">
 
-<h1>
-  <img src="./favicon.svg" alt="TextSync" width="28" height="28" />
-  TextSync
-</h1>
+<table>
+  <tr>
+    <td valign="middle"><img src="./favicon.svg" alt="" width="30" height="30" /></td>
+    <td valign="middle"><h1>TextSync</h1></td>
+  </tr>
+</table>
 
 **Instant cross-device text and code sync.**
 
@@ -65,16 +67,3 @@
    - Click **Leave Room** anytime to return to the public stream.
 
 ---
-
-## 📦 Self-Hosting
-
-No build step or package manager required.
-
-1. Clone the repository:
-   ```bash
-   git clone [https://github.com/harishmeganathan/TextSync.git](https://github.com/harishmeganathan/TextSync.git)
-   cd TextSync
-   ```
-2. Set up your Supabase project with the `rooms` and `texts` tables, `pgcrypto` extension, and RPC functions (`create_room`, `enter_room`, `get_room_texts`, `add_room_text`, `delete_room_text`).
-3. Update `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `index.html`.
-4. Open `index.html` directly in your browser or push to GitHub Pages.
