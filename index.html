@@ -11,6 +11,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
     <style>
         .hljs { background: transparent !important; padding: 0 !important; }
+        pre { scrollbar-width: thin; scrollbar-color: #334155 transparent; }
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center p-4 sm:p-8 relative">
@@ -135,6 +136,11 @@
     <script>
         const SUPABASE_URL = 'https://cqlmvafeifadddbtxanv.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_FvlFVo78L-c0UlBir4h8IA_dcDCNCaB';
+
+        const ALLOWED_LANGS = [
+            'xml', 'javascript', 'typescript', 'python', 'css', 'sql',
+            'json', 'bash', 'java', 'c', 'cpp', 'csharp', 'go', 'rust', 'php'
+        ];
 
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -327,11 +333,13 @@
                 let detectedLang = null;
 
                 if (window.hljs && item.content.length >= 15) {
-                    const result = hljs.highlightAuto(item.content);
+                    const result = hljs.highlightAuto(item.content, ALLOWED_LANGS);
                     if (result.relevance >= 5 && result.language) {
                         code.innerHTML = result.value;
                         code.className = `hljs language-${result.language}`;
-                        detectedLang = result.language;
+                        detectedLang = (result.language === 'xml' && /<!doctype|<html|<div|<head|<body|<script/i.test(item.content))
+                            ? 'html'
+                            : result.language;
                     } else {
                         code.textContent = item.content;
                     }
