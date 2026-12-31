@@ -1,19 +1,14 @@
 <div align="center">
 
-<h1>
-  <img src="./favicon.svg" width="32" height="32" align="absmiddle" alt="TextSync" />
-  TextSync
-</h1>
+# ⚡ TextSync
 
-**Instant cross-device text and code sync — no accounts, no installs, no friction.**
+**Instant cross-device text and code sync.**
 
-<p>
-  <a href="https://harishmeganathan.github.io/TextSync/"><img src="https://img.shields.io/badge/Live_Demo-10B981?style=for-the-badge&logo=githubpages&logoColor=020617" alt="Live Demo" /></a>
-  <img src="https://img.shields.io/badge/Supabase-3FCF8E?style=for-the-badge&logo=supabase&logoColor=020617" alt="Supabase" />
-  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
-  <img src="https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
-  <img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=020617" alt="JavaScript" />
-</p>
+[![Live Demo](https://img.shields.io/badge/Live_Demo-TextSync-10b981?style=for-the-badge&logo=githubpages&logoColor=white)](https://harishmeganathan.github.io/TextSync/)
+[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL_%2B_Realtime-3ecf8e?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38bdf8?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Highlight.js](https://img.shields.io/badge/Highlight.js-28_Languages-f59e0b?style=for-the-badge&logo=javascript&logoColor=white)](https://highlightjs.org/)
+[![Zero Build](https://img.shields.io/badge/Zero_Build-Single_HTML-6366f1?style=for-the-badge&logo=html5&logoColor=white)](#)
 
 </div>
 
@@ -21,54 +16,62 @@
 
 ## ✨ Features
 
-- 🌐 **Public Room (Default):** Open clipboard for quick, non-sensitive transfers. Texts automatically expire and purge after **1 hour**.
-- 🔐 **Password-Protected Private Rooms:** Create a room with a custom name and password, then unlock it on any other device with **Enter Room**.
-- ⚡ **Real-Time Sync:** Updates broadcast instantly across all connected devices via Supabase Realtime.
-- ⌨️ **Fast Workflow:** Press `Ctrl+Enter` (`Cmd+Enter` on Mac) to sync immediately, one-click copy, and manual deletion in private rooms.
-- 📦 **Zero-Build Frontend:** Single-file HTML/JS + Tailwind CSS deployed directly on GitHub Pages.
+- **⚡ Instant Cross-Device Sync** — Real-time updates powered by Supabase Broadcast. Sync on your laptop and see it immediately on your phone.
+- **🔓 Public & Private Rooms** — Use the default **Public Room** (1-hour auto-expiry) for quick transfers, or create a password-protected **Private Room** with per-snippet deletion.
+- **🎨 Smart Syntax Highlighting** — Auto-detects code using Highlight.js (`atom-one-dark`) with a custom syntax-gating check (`looksLikeCode`) so plain English paragraphs never get falsely highlighted.
+- **⌨️ Custom A–Z Language Picker** — Override auto-detection anytime with 27+ languages or `Plain Text`. Supports **Arrow Up/Down**, **Escape**, **Enter**, and **type-to-jump** (press `p` to cycle *Plain Text → Perl → PHP → Python*, or type `py` to jump straight to *Python*).
+- **📐 Adaptive Code & Text Layout** — Code blocks preserve exact indentation with thin dark horizontal & vertical scrollbars; plain text wraps cleanly at word boundaries.
+- **📋 Clean One-Click Copy** — Copies the raw text or code directly to your clipboard with zero markdown wrapper artifacts.
+- **🚀 Keyboard-First Workflow** — Press `Ctrl + Enter` (or `Cmd + Enter` on macOS) to sync immediately.
 
 ---
 
-## 🆚 Public vs. Private Rooms
+## 🔐 Security Architecture
 
-| Feature | 🌐 Public Room | 🔐 Private Room |
-| :--- | :---: | :---: |
-| **Password Required** | No | Yes (bcrypt hashed) |
-| **Auto-Delete** | ⏱️ 1 hour | ♾️ Stays until deleted |
-| **Manual Delete** | ❌ | ✅ |
-| **Real-Time Sync** | ✅ | ✅ |
+| Layer | Implementation |
+| :--- | :--- |
+| **Database Access** | Row Level Security (RLS) enabled; all reads/writes routed through `SECURITY DEFINER` PostgreSQL RPCs. |
+| **Password Storage** | Room passwords are salted and hashed server-side using PostgreSQL `pgcrypto` (bcrypt). |
+| **Session Auth** | Private room operations (`get_room_texts`, `add_room_text`, `delete_room_text`) require a server-issued `room_token`. |
+| **Realtime Isolation** | Private rooms broadcast on token-scoped channels (`sync:<room_token>`). |
+| **XSS Protection** | Plain text is rendered via `textContent`; highlighted output is strictly parsed through Highlight.js. |
 
 ---
 
-## 🛡️ Security Architecture
+## 💻 Supported Languages
 
-TextSync enforces security at the database layer instead of trusting the browser:
-
-- 🔒 **Strict Row Level Security (RLS):** Direct `SELECT`, `INSERT`, and `DELETE` access on `rooms` and `texts` is completely blocked for `anon` clients.
-- 🔑 **Bcrypt Password Hashing:** Room passwords are salted and hashed inside Postgres using `pgcrypto` (`bf`) — plaintext passwords are never stored.
-- 🎟️ **Token-Gated RPCs:** All operations run through `SECURITY DEFINER` Postgres functions (`create_room`, `enter_room`, `get_room_texts`, `add_room_text`, `delete_room_text`) requiring a valid `room_token` UUID.
-- 🧹 **XSS-Safe Rendering:** Synced text is rendered via `textContent` instead of `innerHTML`, safely displaying raw HTML and code snippets.
-- ⏰ **Automatic Cleanup:** Expired public texts are purged both on-demand and via a scheduled `pg_cron` background job.
+`Bash` · `C` · `C++` · `C#` · `CSS` · `Diff` · `Go` · `GraphQL` · `HTML` · `INI / TOML` · `Java` · `JavaScript` · `JSON` · `Kotlin` · `Lua` · `Markdown` · `Perl` · `PHP` · `Python` · `R` · `Ruby` · `Rust` · `SCSS` · `SQL` · `Swift` · `TypeScript` · `YAML` · `Plain Text`
 
 ---
 
 ## 🛠️ Tech Stack
 
-<p>
-  <img src="https://img.shields.io/badge/HTML5-E34F26?style=flat-square&logo=html5&logoColor=white" />
-  <img src="https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" />
-  <img src="https://img.shields.io/badge/Vanilla_JS-F7DF1E?style=flat-square&logo=javascript&logoColor=black" />
-  <img src="https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=black" />
-  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" />
-  <img src="https://img.shields.io/badge/GitHub_Pages-181717?style=flat-square&logo=github&logoColor=white" />
-</p>
+- **Frontend:** Vanilla HTML5, JavaScript (ES6+), [Tailwind CSS](https://tailwindcss.com/) (CDN), [Highlight.js](https://highlightjs.org/) (`11.9.0`)
+- **Backend:** [Supabase](https://supabase.com/) (PostgreSQL, `pgcrypto`, RPCs, Realtime Broadcast)
+- **Hosting:** [GitHub Pages](https://pages.github.com/)
 
 ---
 
-## 🚀 Self-Hosting
+## 🚀 Usage
 
-1. Create a free project on **[Supabase](https://supabase.com)**.
-2. Run the database schema (`texts` and `rooms` tables, RLS locks, and the 5 RPC functions) in the Supabase **SQL Editor**.
-3. *(Optional)* Enable the **Cron** integration and schedule a `pg_cron` job to purge public texts older than 1 hour.
-4. Clone this repository and replace `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `index.html` with your project's URL and Publishable key.
-5. Deploy `index.html` to **GitHub Pages**, **Netlify**, or **Vercel**.
+1. **Open [TextSync](https://harishmeganathan.github.io/TextSync/)** on any two devices.
+2. **Public Mode (Default):** Paste text or code, optionally pick a language from the dropdown, and click **Sync Now** (or press `Ctrl + Enter`).
+3. **Private Mode:**
+   - Click **Create Room** on Device 1 to set a room name and password (min. 4 characters).
+   - Click **Enter Room** on Device 2 with the same credentials to sync privately.
+   - Click **Leave Room** anytime to return to the public stream.
+
+---
+
+## 📦 Self-Hosting
+
+No build step or package manager required.
+
+1. Clone the repository:
+   ```bash
+   git clone [https://github.com/harishmeganathan/TextSync.git](https://github.com/harishmeganathan/TextSync.git)
+   cd TextSync
+   ```
+2. Set up your Supabase project with the `rooms` and `texts` tables, `pgcrypto` extension, and RPC functions (`create_room`, `enter_room`, `get_room_texts`, `add_room_text`, `delete_room_text`).
+3. Update `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `index.html`.
+4. Open `index.html` directly in your browser or push to GitHub Pages.
