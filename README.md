@@ -1,11 +1,6 @@
 <div align="center">
 
-<table>
-  <tr>
-    <td valign="middle"><img src="./favicon.svg" alt="" width="30" height="30" /></td>
-    <td valign="middle"><h1>TextSync</h1></td>
-  </tr>
-</table>
+<img src="./header.svg" alt="TextSync" height="44" />
 
 **Instant cross-device text and code sync.**
 
