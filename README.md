@@ -1,7 +1,7 @@
 <div align="center">
 
 <h1>
-  <img src="./favicon.svg" alt="TextSync" width="32" height="32" align="center" />
+  <img src="./favicon.svg" alt="TextSync" width="28" height="28" />
   TextSync
 </h1>
 
