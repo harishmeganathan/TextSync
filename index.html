@@ -9,19 +9,49 @@
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center p-4 sm:p-8 relative">
 
-    <!-- Help Instructions Modal -->
-    <div id="helpModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-opacity">
-        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full shadow-2xl relative">
+    <!-- Help Modal -->
+    <div id="helpModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full shadow-2xl">
             <h3 class="text-xl font-black text-emerald-400 mb-4">How to use TextSync</h3>
             <div class="space-y-4 text-sm text-slate-300">
-                <p><strong class="text-white">The Public Room (Default):</strong> You are here automatically. Anything pasted here is visible to anyone and auto-deletes after 1 hour. Great for quick transfers on shared computers.</p>
-                <p><strong class="text-white">Private Rooms:</strong> Type a secret word (e.g., <code class="text-emerald-400">my-laptop-99</code>) and click Connect. Only people with that exact word can see your text, and it stays until you manually delete it.</p>
+                <p><strong class="text-white">Public Room (Default):</strong> Open to everyone. Texts expire after 1 hour. Good for quick, non-sensitive transfers.</p>
+                <p><strong class="text-white">Private Rooms:</strong> Create a room with a name and password. On your other device, click <strong class="text-white">Enter Room</strong> and use the same credentials.</p>
             </div>
-            <button onclick="toggleHelp()" class="mt-6 w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl transition">Got it</button>
+            <button onclick="toggleModal('helpModal')" class="mt-6 w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl transition">Got it</button>
         </div>
     </div>
 
-    <button onclick="toggleHelp()"
+    <!-- Room Action Modal (Create / Enter) -->
+    <div id="roomModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 id="roomModalTitle" class="text-xl font-black text-emerald-400">Create Room</h3>
+                <button onclick="toggleModal('roomModal')" class="text-slate-500 hover:text-slate-300 text-lg font-bold">&times;</button>
+            </div>
+
+            <form id="roomForm" onsubmit="handleRoomSubmit(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Room Name</label>
+                    <input type="text" id="modalRoomName" required placeholder="e.g. my-laptop-99"
+                        class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm font-mono focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Password</label>
+                    <input type="password" id="modalRoomPassword" required minlength="4" placeholder="Min. 4 characters"
+                        class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm font-mono focus:outline-none focus:border-emerald-500">
+                </div>
+
+                <p id="roomModalError" class="hidden text-xs text-red-400 font-mono"></p>
+
+                <button id="roomModalSubmitBtn" type="submit"
+                    class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 rounded-xl text-sm transition">
+                    Create & Connect
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <button onclick="toggleModal('helpModal')"
         class="absolute top-4 right-4 sm:top-8 sm:right-8 w-10 h-10 flex items-center justify-center rounded-full border border-slate-700 text-slate-500 hover:bg-slate-800 hover:text-emerald-400 transition font-bold text-lg shadow-lg" title="Help">
         ?
     </button>
@@ -32,184 +62,292 @@
             <p class="text-sm text-slate-400 mt-1">Instant cross-device text and code sync.</p>
         </header>
 
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex gap-2 shadow-lg">
-            <input type="password" id="roomKeyInput" placeholder="Secret Room Key..."
-                onkeydown="if(event.key === 'Enter' && !this.disabled) changeRoom()"
-                class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-sm focus:outline-none focus:border-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed transition font-mono">
-            <button id="connectBtn" onclick="changeRoom()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-6 rounded-lg text-sm transition">
-                Connect
+        <!-- Separate Create & Enter Room Controls -->
+        <div id="roomActionsBar" class="bg-slate-900 border border-slate-800 rounded-xl p-3 grid grid-cols-2 gap-3 shadow-lg">
+            <button onclick="openRoomModal('create')"
+                class="bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 font-bold py-2.5 rounded-lg text-sm transition">
+                + Create Room
+            </button>
+            <button onclick="openRoomModal('enter')"
+                class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2.5 rounded-lg text-sm transition">
+                Enter Room
             </button>
         </div>
 
+        <!-- Active Private Room Banner (Hidden in Public) -->
+        <div id="activeRoomBar" class="hidden bg-slate-900 border border-emerald-500/40 rounded-xl p-3 flex justify-between items-center shadow-lg">
+            <div class="text-sm">
+                <span class="text-slate-400">Private Room:</span>
+                <span id="activeRoomName" class="text-emerald-400 font-mono font-bold ml-1"></span>
+            </div>
+            <button onclick="exitToPublic()"
+                class="bg-red-500/10 hover:bg-red-500/20 text-red-400 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition">
+                Leave Room
+            </button>
+        </div>
+
+        <!-- Text Input -->
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl space-y-3">
-            <textarea id="clipInput" rows="4" placeholder="Paste text or code snippet here..."
-                class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm focus:outline-none focus:border-emerald-500 transition"></textarea>
+            <textarea id="textInput" rows="4" placeholder="Paste text or code snippet here..."
+                class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm font-mono focus:outline-none focus:border-emerald-500 transition"></textarea>
 
             <div class="flex justify-between items-center">
                 <div class="relative flex items-center">
-                    <span class="text-xs text-slate-500">Status: <span id="currentRoomDisplay" class="text-emerald-400 font-mono">public</span></span>
+                    <span class="text-xs text-slate-500">Mode: <span id="currentRoomDisplay" class="text-emerald-400 font-mono">public</span></span>
                     <span id="syncStatus" class="absolute top-full left-0 pt-1 text-[10px] font-mono text-slate-400 whitespace-nowrap"></span>
                 </div>
 
-                <button onclick="sendClip()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-5 py-2 rounded-xl text-sm transition">
+                <button onclick="sendText()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-5 py-2 rounded-xl text-sm transition">
                     Sync Now
                 </button>
             </div>
         </div>
 
+        <!-- Feed -->
         <div>
             <div class="flex justify-between items-center mb-3">
-                <h2 id="streamTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Connected to: <span class="text-emerald-400 lowercase">public</span></h2>
-                <button id="exitBtn" onclick="exitToPublic()" class="hidden bg-slate-800 hover:bg-red-500/20 text-slate-400 hover:text-red-400 px-3 py-1.5 rounded-md text-[10px] uppercase font-bold tracking-wider transition">Leave Room</button>
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Connected to: <span id="streamTitleName" class="text-emerald-400 lowercase">public</span>
+                </h2>
             </div>
             <div id="feed" class="space-y-3"></div>
         </div>
     </div>
 
     <script>
-        const SUPABASE_URL = 'https://kdsnlvozpdnbymaurpfh.supabase.co';
-        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtkc25sdm96cGRuYnltYXVycGZoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk1NjMxNTMsImV4cCI6MjEwNTEzOTE1M30.Nles57fcZaD7tLSTpxUA9XUe7Bjhk7h8DpkLbJoFUg4';
+        const SUPABASE_URL = 'https://uqqdzlvoulawyawypqkh.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_T5OoV4PIxADnz2YYvuzBDw_ev1lAGZe';
 
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         let currentRoom = 'public';
+        let currentToken = null;
+        let modalMode = 'create'; // 'create' | 'enter'
         let realtimeChannel = null;
+        let textsCache = [];
 
-        function toggleHelp() {
-            const modal = document.getElementById('helpModal');
-            modal.classList.toggle('hidden');
+        function toggleModal(id) {
+            document.getElementById(id).classList.toggle('hidden');
         }
 
-        function exitToPublic() {
-            const keyInput = document.getElementById('roomKeyInput');
-            keyInput.disabled = false;
-            keyInput.value = '';
-            changeRoom();
+        function openRoomModal(mode) {
+            modalMode = mode;
+            const title = document.getElementById('roomModalTitle');
+            const submitBtn = document.getElementById('roomModalSubmitBtn');
+            const errorEl = document.getElementById('roomModalError');
+
+            document.getElementById('roomForm').reset();
+            errorEl.classList.add('hidden');
+            errorEl.textContent = '';
+
+            if (mode === 'create') {
+                title.textContent = 'Create Private Room';
+                submitBtn.textContent = 'Create & Connect';
+            } else {
+                title.textContent = 'Enter Private Room';
+                submitBtn.textContent = 'Unlock & Connect';
+            }
+
+            toggleModal('roomModal');
+            document.getElementById('modalRoomName').focus();
         }
 
-        function changeRoom() {
-            const keyInput = document.getElementById('roomKeyInput');
-            const rawKey = keyInput.value.trim();
+        async function handleRoomSubmit(event) {
+            event.preventDefault();
+            const nameInput = document.getElementById('modalRoomName').value.trim().toLowerCase();
+            const passwordInput = document.getElementById('modalRoomPassword').value;
+            const errorEl = document.getElementById('roomModalError');
+            const submitBtn = document.getElementById('roomModalSubmitBtn');
 
-            if (rawKey.toLowerCase() === 'public') {
-                alert("The word 'public' is reserved. Please choose a different secret key, or leave the box blank to use the public burner.");
+            errorEl.classList.add('hidden');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Connecting...';
+
+            const rpcName = modalMode === 'create' ? 'create_room' : 'enter_room';
+            const { data: token, error } = await supabaseClient.rpc(rpcName, {
+                p_name: nameInput,
+                p_password: passwordInput
+            });
+
+            submitBtn.disabled = false;
+            submitBtn.textContent = modalMode === 'create' ? 'Create & Connect' : 'Unlock & Connect';
+
+            if (error) {
+                errorEl.textContent = error.message;
+                errorEl.classList.remove('hidden');
                 return;
             }
 
-            currentRoom = rawKey || 'public';
-            document.getElementById('currentRoomDisplay').innerText = (currentRoom === 'public') ? 'public' : 'private';
+            toggleModal('roomModal');
+            connectToRoom(nameInput, token);
+        }
 
-            const exitBtn = document.getElementById('exitBtn');
-            const connectBtn = document.getElementById('connectBtn');
-            const streamTitle = document.getElementById('streamTitle');
+        function connectToRoom(roomName, token) {
+            currentRoom = roomName;
+            currentToken = token;
 
-            if (currentRoom === 'public') {
-                exitBtn.classList.add('hidden');
-                connectBtn.classList.remove('hidden');
-                keyInput.disabled = false;
-                keyInput.type = 'password';
-                keyInput.value = '';
-                keyInput.placeholder = 'Secret Room Key...';
-                streamTitle.innerHTML = 'Connected to: <span class="text-emerald-400 lowercase">public</span>';
-            } else {
-                exitBtn.classList.remove('hidden');
-                connectBtn.classList.add('hidden');
-                keyInput.disabled = true;
-                keyInput.type = 'text';
-                keyInput.value = currentRoom;
-                streamTitle.innerHTML = `Connected to: <span class="text-emerald-400 lowercase">${currentRoom}</span>`;
-            }
+            const isPublic = currentRoom === 'public';
+            document.getElementById('currentRoomDisplay').textContent = isPublic ? 'public' : 'private';
+            document.getElementById('streamTitleName').textContent = currentRoom;
+            document.getElementById('activeRoomName').textContent = currentRoom;
 
-            fetchClips();
+            document.getElementById('roomActionsBar').classList.toggle('hidden', !isPublic);
+            document.getElementById('activeRoomBar').classList.toggle('hidden', isPublic);
+
+            fetchTexts();
             setupRealtime();
         }
 
-        async function fetchClips() {
-            const { data, error } = await supabaseClient
-                .from('clips')
-                .select('*')
-                .eq('room', currentRoom)
-                .order('created_at', { ascending: false })
-                .limit(50);
-
-            if (error) return console.error('Error fetching:', error);
-            renderFeed(data);
+        function exitToPublic() {
+            connectToRoom('public', null);
         }
 
-        async function sendClip() {
-            const input = document.getElementById('clipInput');
+        async function fetchTexts() {
+            const { data, error } = await supabaseClient.rpc('get_room_texts', {
+                p_room: currentRoom,
+                p_token: currentToken
+            });
+
+            if (error) {
+                console.error('Error fetching texts:', error);
+                return;
+            }
+
+            textsCache = data || [];
+            renderFeed(textsCache);
+        }
+
+        async function sendText() {
+            const input = document.getElementById('textInput');
             const content = input.value.trim();
             if (!content) return;
 
             const syncStatus = document.getElementById('syncStatus');
-            syncStatus.innerText = 'Syncing...';
+            syncStatus.textContent = 'Syncing...';
             syncStatus.className = 'absolute top-full left-0 pt-1 text-[10px] font-mono text-slate-400 whitespace-nowrap';
 
-            const { error } = await supabaseClient
-                .from('clips')
-                .insert([{ content: content, room: currentRoom }]);
+            const { error } = await supabaseClient.rpc('add_room_text', {
+                p_room: currentRoom,
+                p_content: content,
+                p_token: currentToken
+            });
 
             if (error) {
-                syncStatus.innerText = 'Failed to sync.';
+                syncStatus.textContent = 'Failed to sync.';
                 syncStatus.className = 'absolute top-full left-0 pt-1 text-[10px] font-mono text-red-400 whitespace-nowrap';
                 console.error(error);
             } else {
                 input.value = '';
-                syncStatus.innerText = 'Synced!';
+                syncStatus.textContent = 'Synced!';
                 syncStatus.className = 'absolute top-full left-0 pt-1 text-[10px] font-mono text-emerald-400 whitespace-nowrap';
-                setTimeout(() => syncStatus.innerText = '', 2000);
+                setTimeout(() => syncStatus.textContent = '', 2000);
+
+                fetchTexts();
+                broadcastUpdate();
             }
         }
 
-        async function deleteClip(id) {
-            const { error } = await supabaseClient
-                .from('clips')
-                .delete()
-                .eq('id', id);
+        async function deleteText(id) {
+            const { error } = await supabaseClient.rpc('delete_room_text', {
+                p_room: currentRoom,
+                p_text_id: String(id),
+                p_token: currentToken
+            });
 
             if (error) {
-                alert("Failed to delete clip.");
+                alert('Failed to delete text.');
+                console.error(error);
             } else {
-                fetchClips();
+                fetchTexts();
+                broadcastUpdate();
             }
         }
 
-        function renderFeed(clips) {
-            const feed = document.getElementById('feed');
-            feed.innerHTML = clips.map(clip => `
-                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 relative group hover:border-slate-700 transition">
-                    <pre class="whitespace-pre-wrap font-mono text-sm text-slate-300 break-all">${escapeHtml(clip.content)}</pre>
-                    <div class="mt-2 flex justify-between items-center border-t border-slate-800 pt-3 mt-3">
-                        <span class="text-[10px] text-slate-500 font-mono">${new Date(clip.created_at).toLocaleTimeString()}</span>
-                        <div class="flex gap-2">
-                            ${currentRoom !== 'public' ? `<button onclick="deleteClip('${clip.id}')" class="bg-red-500/10 hover:bg-red-500/20 text-red-400 px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition">Delete</button>` : ''}
-                            <button onclick="navigator.clipboard.writeText('${escapeQuotes(clip.content)}') " class="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition">Copy</button>
-                        </div>
-                    </div>
-                </div>
-            `).join('');
+        async function copyText(index, btn) {
+            const item = textsCache[index];
+            if (!item) return;
+
+            try {
+                await navigator.clipboard.writeText(item.content);
+                const original = btn.textContent;
+                btn.textContent = 'Copied!';
+                setTimeout(() => btn.textContent = original, 1500);
+            } catch (err) {
+                alert('Clipboard access denied.');
+            }
         }
 
-        function escapeHtml(text) { return text.replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">"); }
-        function escapeQuotes(text) { return text.replace(/'/g, "\\'").replace(/"/g, '"'); }
+        function renderFeed(texts) {
+            const feed = document.getElementById('feed');
+            feed.innerHTML = '';
+
+            if (texts.length === 0) {
+                const empty = document.createElement('p');
+                empty.className = 'text-center text-xs text-slate-600 py-8 font-mono';
+                empty.textContent = 'No texts synced yet.';
+                feed.appendChild(empty);
+                return;
+            }
+
+            texts.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'bg-slate-900 border border-slate-800 rounded-xl p-4 hover:border-slate-700 transition';
+
+                const pre = document.createElement('pre');
+                pre.className = 'whitespace-pre-wrap font-mono text-sm text-slate-300 break-all';
+                pre.textContent = item.content;
+
+                const footer = document.createElement('div');
+                footer.className = 'flex justify-between items-center border-t border-slate-800 pt-3 mt-3';
+
+                const time = document.createElement('span');
+                time.className = 'text-[10px] text-slate-500 font-mono';
+                time.textContent = new Date(item.created_at).toLocaleTimeString();
+
+                const actions = document.createElement('div');
+                actions.className = 'flex gap-2';
+
+                if (currentRoom !== 'public') {
+                    const delBtn = document.createElement('button');
+                    delBtn.className = 'bg-red-500/10 hover:bg-red-500/20 text-red-400 px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition';
+                    delBtn.textContent = 'Delete';
+                    delBtn.onclick = () => deleteText(item.id);
+                    actions.appendChild(delBtn);
+                }
+
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition';
+                copyBtn.textContent = 'Copy';
+                copyBtn.onclick = () => copyText(index, copyBtn);
+                actions.appendChild(copyBtn);
+
+                footer.append(time, actions);
+                card.append(pre, footer);
+                feed.appendChild(card);
+            });
+        }
 
         function setupRealtime() {
             if (realtimeChannel) supabaseClient.removeChannel(realtimeChannel);
 
-            realtimeChannel = supabaseClient.channel(`room:${currentRoom}`)
-                .on('postgres_changes', {
-                    event: '*',
-                    schema: 'public',
-                    table: 'clips',
-                    filter: `room=eq.${currentRoom}`
-                }, payload => {
-                    fetchClips();
-                })
+            const channelKey = currentRoom === 'public' ? 'public' : currentToken;
+            realtimeChannel = supabaseClient.channel(`sync:${channelKey}`)
+                .on('broadcast', { event: 'update' }, () => fetchTexts())
                 .subscribe();
         }
 
-        fetchClips();
-        setupRealtime();
+        function broadcastUpdate() {
+            if (realtimeChannel) {
+                realtimeChannel.send({
+                    type: 'broadcast',
+                    event: 'update',
+                    payload: {}
+                });
+            }
+        }
+
+        // Initial load
+        connectToRoom('public', null);
     </script>
 </body>
 </html>
