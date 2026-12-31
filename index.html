@@ -16,6 +16,7 @@
             <div class="space-y-4 text-sm text-slate-300">
                 <p><strong class="text-white">Public Room (Default):</strong> Open to everyone. Texts expire after 1 hour. Good for quick, non-sensitive transfers.</p>
                 <p><strong class="text-white">Private Rooms:</strong> Create a room with a name and password. On your other device, click <strong class="text-white">Enter Room</strong> and use the same credentials.</p>
+                <p><strong class="text-white">Shortcut:</strong> Press <kbd class="bg-slate-800 border border-slate-700 px-1.5 py-0.5 rounded text-xs font-mono text-emerald-400">Ctrl+Enter</kbd> to sync immediately.</p>
             </div>
             <button onclick="toggleModal('helpModal')" class="mt-6 w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl transition">Got it</button>
         </div>
@@ -65,11 +66,17 @@
         <!-- Separate Create & Enter Room Controls -->
         <div id="roomActionsBar" class="bg-slate-900 border border-slate-800 rounded-xl p-3 grid grid-cols-2 gap-3 shadow-lg">
             <button onclick="openRoomModal('create')"
-                class="bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 font-bold py-2.5 rounded-lg text-sm transition">
-                + Create Room
+                class="bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 font-bold py-2.5 rounded-lg text-sm transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                Create Room
             </button>
             <button onclick="openRoomModal('enter')"
-                class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2.5 rounded-lg text-sm transition">
+                class="bg-slate-800 hover:bg-slate-700 border border-slate-700/50 text-slate-200 font-bold py-2.5 rounded-lg text-sm transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
+                </svg>
                 Enter Room
             </button>
         </div>
@@ -88,7 +95,7 @@
 
         <!-- Text Input -->
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl space-y-3">
-            <textarea id="textInput" rows="4" placeholder="Paste text or code snippet here..."
+            <textarea id="textInput" rows="4" placeholder="Paste text or code snippet here... (Ctrl+Enter to sync)"
                 class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm font-mono focus:outline-none focus:border-emerald-500 transition"></textarea>
 
             <div class="flex justify-between items-center">
@@ -115,8 +122,8 @@
     </div>
 
     <script>
-        const SUPABASE_URL = 'https://uqqdzlvoulawyawypqkh.supabase.co';
-        const SUPABASE_ANON_KEY = 'sb_publishable_T5OoV4PIxADnz2YYvuzBDw_ev1lAGZe';
+        const SUPABASE_URL = 'https://cqlmvafeifadddbtxanv.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_FvlFVo78L-c0UlBir4h8IA_dcDCNCaB';
 
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -125,6 +132,16 @@
         let modalMode = 'create'; // 'create' | 'enter'
         let realtimeChannel = null;
         let textsCache = [];
+
+        const textInputEl = document.getElementById('textInput');
+
+        // Ctrl+Enter (or Cmd+Enter on Mac) to sync
+        textInputEl.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                sendText();
+            }
+        });
 
         function toggleModal(id) {
             document.getElementById(id).classList.toggle('hidden');
@@ -218,8 +235,7 @@
         }
 
         async function sendText() {
-            const input = document.getElementById('textInput');
-            const content = input.value.trim();
+            const content = textInputEl.value.trim();
             if (!content) return;
 
             const syncStatus = document.getElementById('syncStatus');
@@ -237,7 +253,7 @@
                 syncStatus.className = 'absolute top-full left-0 pt-1 text-[10px] font-mono text-red-400 whitespace-nowrap';
                 console.error(error);
             } else {
-                input.value = '';
+                textInputEl.value = '';
                 syncStatus.textContent = 'Synced!';
                 syncStatus.className = 'absolute top-full left-0 pt-1 text-[10px] font-mono text-emerald-400 whitespace-nowrap';
                 setTimeout(() => syncStatus.textContent = '', 2000);
@@ -302,7 +318,10 @@
 
                 const time = document.createElement('span');
                 time.className = 'text-[10px] text-slate-500 font-mono';
-                time.textContent = new Date(item.created_at).toLocaleTimeString();
+                time.textContent = new Date(item.created_at).toLocaleString([], {
+                    dateStyle: 'medium',
+                    timeStyle: 'short'
+                });
 
                 const actions = document.createElement('div');
                 actions.className = 'flex gap-2';
