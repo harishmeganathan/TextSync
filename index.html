@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TextSync - Instant Cross-Device Text Sync</title>
+    <title>TextSync - Instant Cross-Device Text &amp; Code Sync</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2334d399'%3E%3Cpath d='M13 2L3 14h7l-1 8 10-12h-7l1-8z'/%3E%3C/svg%3E">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -123,7 +123,7 @@
                 <div class="flex items-center gap-2">
                     <!-- Custom Language Dropdown -->
                     <div id="langDropdown" class="relative">
-                        <button type="button" onclick="toggleLangMenu(event)"
+                        <button id="langTriggerBtn" type="button" onclick="toggleLangMenu(event)"
                             class="bg-slate-950 border border-slate-800 hover:border-slate-700 text-slate-300 text-xs font-mono rounded-xl px-3 py-2 flex items-center justify-between gap-2 min-w-[115px] focus:outline-none focus:border-emerald-500 transition">
                             <span id="langSelectedLabel">Auto</span>
                             <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -224,7 +224,7 @@
                     const btn = document.createElement('button');
                     btn.type = 'button';
                     btn.dataset.value = opt.value;
-                    btn.className = 'w-full text-left px-3 py-1.5 text-slate-300 hover:bg-slate-800 hover:text-emerald-400 transition flex items-center justify-between';
+                    btn.className = 'w-full text-left px-3 py-1.5 text-slate-300 hover:bg-slate-800 hover:text-emerald-400 focus:bg-slate-800 focus:text-emerald-400 focus:outline-none transition flex items-center justify-between';
                     btn.textContent = opt.label;
                     btn.onclick = () => selectLang(opt.value, opt.label);
                     menu.appendChild(btn);
@@ -259,6 +259,60 @@
             const dropdown = document.getElementById('langDropdown');
             if (dropdown && !dropdown.contains(e.target)) {
                 document.getElementById('langMenu').classList.add('hidden');
+            }
+        });
+
+        // Keyboard navigation & type-to-jump for custom language dropdown
+        let typeahead = '';
+        let typeaheadTimer = null;
+
+        document.addEventListener('keydown', (e) => {
+            const menu = document.getElementById('langMenu');
+            if (menu.classList.contains('hidden')) return;
+
+            const buttons = Array.from(menu.querySelectorAll('button'));
+            if (!buttons.length) return;
+
+            if (e.key === 'Escape') {
+                menu.classList.add('hidden');
+                document.getElementById('langTriggerBtn').focus();
+                return;
+            }
+
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                const currentIdx = buttons.indexOf(document.activeElement);
+                const nextIdx = e.key === 'ArrowDown'
+                    ? (currentIdx + 1) % buttons.length
+                    : (currentIdx - 1 + buttons.length) % buttons.length;
+                buttons[nextIdx].focus();
+                buttons[nextIdx].scrollIntoView({ block: 'nearest' });
+                return;
+            }
+
+            if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                e.preventDefault();
+                const char = e.key.toLowerCase();
+
+                if (typeahead === char) {
+                    const matches = buttons.filter(b => b.textContent.toLowerCase().startsWith(char));
+                    if (matches.length) {
+                        const currentIdx = matches.indexOf(document.activeElement);
+                        const nextBtn = matches[(currentIdx + 1) % matches.length];
+                        nextBtn.focus();
+                        nextBtn.scrollIntoView({ block: 'nearest' });
+                    }
+                } else {
+                    typeahead += char;
+                    const match = buttons.find(b => b.textContent.toLowerCase().startsWith(typeahead));
+                    if (match) {
+                        match.focus();
+                        match.scrollIntoView({ block: 'nearest' });
+                    }
+                }
+
+                clearTimeout(typeaheadTimer);
+                typeaheadTimer = setTimeout(() => { typeahead = ''; }, 600);
             }
         });
 
