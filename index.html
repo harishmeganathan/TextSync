@@ -21,7 +21,7 @@
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center p-4 sm:p-8 relative">
 
     <!-- Help Modal -->
-    <div id="helpModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div id="helpModal" onclick="if (event.target === this) toggleModal('helpModal')" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full shadow-2xl">
             <h3 class="text-xl font-black text-emerald-400 mb-4">How to use TextSync</h3>
             <div class="space-y-4 text-sm text-slate-300">
@@ -34,7 +34,7 @@
     </div>
 
     <!-- Room Action Modal (Create / Enter) -->
-    <div id="roomModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div id="roomModal" onclick="if (event.target === this) toggleModal('roomModal')" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full shadow-2xl space-y-4">
             <div class="flex justify-between items-center">
                 <h3 id="roomModalTitle" class="text-xl font-black text-emerald-400">Create Room</h3>
@@ -56,7 +56,7 @@
                 <p id="roomModalError" class="hidden text-xs text-red-400 font-mono"></p>
 
                 <button id="roomModalSubmitBtn" type="submit"
-                    class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 rounded-xl text-sm transition">
+                    class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 rounded-xl text-sm transition disabled:opacity-50 disabled:cursor-not-allowed">
                     Create & Connect
                 </button>
             </form>
@@ -76,7 +76,7 @@
                 </svg>
                 TextSync
             </h1>
-            <p class="text-sm text-slate-400 mt-1">Instant cross-device text and code sync.</p>
+            <p class="text-sm text-slate-400 mt-1">Instant cross-device text and code sync</p>
         </header>
 
         <!-- Separate Create & Enter Room Controls -->
@@ -125,7 +125,7 @@
                     <div id="langDropdown" class="relative">
                         <button id="langTriggerBtn" type="button" onclick="toggleLangMenu(event)"
                             class="bg-slate-950 border border-slate-800 hover:border-slate-700 text-slate-300 text-xs font-mono rounded-xl px-3 py-2 flex items-center justify-between gap-2 min-w-[115px] focus:outline-none focus:border-emerald-500 transition">
-                            <span id="langSelectedLabel">Auto</span>
+                            <span id="langSelectedLabel">Plain Text</span>
                             <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
                             </svg>
@@ -136,7 +136,7 @@
                         </div>
                     </div>
 
-                    <button onclick="sendText()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-5 py-2 rounded-xl text-sm transition">
+                    <button id="syncBtn" onclick="sendText()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-5 py-2 rounded-xl text-sm transition disabled:opacity-50 disabled:cursor-not-allowed">
                         Sync Now
                     </button>
                 </div>
@@ -158,15 +158,7 @@
         const SUPABASE_URL = 'https://cqlmvafeifadddbtxanv.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_FvlFVo78L-c0UlBir4h8IA_dcDCNCaB';
 
-        const ALLOWED_LANGS = [
-            'xml', 'css', 'scss', 'javascript', 'typescript', 'python',
-            'java', 'c', 'cpp', 'csharp', 'go', 'rust', 'php', 'ruby',
-            'kotlin', 'sql', 'json', 'yaml', 'markdown',
-            'bash', 'graphql', 'r', 'lua', 'perl', 'ini', 'diff', 'makefile'
-        ];
-
         const LANG_OPTIONS = [
-            { value: 'auto', label: 'Auto' },
             { value: 'text', label: 'Plain Text' },
             { group: 'Languages' },
             { value: 'bash', label: 'Bash' },
@@ -202,10 +194,12 @@
 
         let currentRoom = 'public';
         let currentToken = null;
-        let selectedLang = 'auto';
+        let selectedLang = 'text';
         let modalMode = 'create'; // 'create' | 'enter'
         let realtimeChannel = null;
         let textsCache = [];
+        let isSending = false;
+        let syncStatusTimer = null;
 
         const textInputEl = document.getElementById('textInput');
 
@@ -262,22 +256,31 @@
             }
         });
 
-        // Keyboard navigation & type-to-jump for custom language dropdown
+        // Global Escape & keyboard navigation for modals and custom language dropdown
         let typeahead = '';
         let typeaheadTimer = null;
 
         document.addEventListener('keydown', (e) => {
             const menu = document.getElementById('langMenu');
+            const helpModal = document.getElementById('helpModal');
+            const roomModal = document.getElementById('roomModal');
+
+            if (e.key === 'Escape') {
+                if (!menu.classList.contains('hidden')) {
+                    menu.classList.add('hidden');
+                    document.getElementById('langTriggerBtn').focus();
+                } else if (!roomModal.classList.contains('hidden')) {
+                    roomModal.classList.add('hidden');
+                } else if (!helpModal.classList.contains('hidden')) {
+                    helpModal.classList.add('hidden');
+                }
+                return;
+            }
+
             if (menu.classList.contains('hidden')) return;
 
             const buttons = Array.from(menu.querySelectorAll('button'));
             if (!buttons.length) return;
-
-            if (e.key === 'Escape') {
-                menu.classList.add('hidden');
-                document.getElementById('langTriggerBtn').focus();
-                return;
-            }
 
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                 e.preventDefault();
@@ -358,6 +361,13 @@
             const submitBtn = document.getElementById('roomModalSubmitBtn');
 
             errorEl.classList.add('hidden');
+
+            if (nameInput === 'public') {
+                errorEl.textContent = '"public" is reserved for the public room.';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+
             submitBtn.disabled = true;
             submitBtn.textContent = 'Connecting...';
 
@@ -401,10 +411,15 @@
         }
 
         async function fetchTexts() {
+            const requestedRoom = currentRoom;
+            const requestedToken = currentToken;
+
             const { data, error } = await supabaseClient.rpc('get_room_texts', {
-                p_room: currentRoom,
-                p_token: currentToken
+                p_room: requestedRoom,
+                p_token: requestedToken
             });
+
+            if (requestedRoom !== currentRoom || requestedToken !== currentToken) return;
 
             if (error) {
                 console.error('Error fetching texts:', error);
@@ -415,17 +430,31 @@
             renderFeed(textsCache);
         }
 
-        async function sendText() {
-            let content = textInputEl.value.trim();
-            if (!content) return;
+        function setSyncStatus(text, colorClass, autoClearMs = 0) {
+            const syncStatus = document.getElementById('syncStatus');
+            clearTimeout(syncStatusTimer);
+            syncStatus.textContent = text;
+            syncStatus.className = `absolute top-full left-0 pt-1 text-[10px] font-mono whitespace-nowrap ${colorClass}`;
+            if (autoClearMs > 0) {
+                syncStatusTimer = setTimeout(() => { syncStatus.textContent = ''; }, autoClearMs);
+            }
+        }
 
-            if (selectedLang !== 'auto') {
-                content = `\`\`\`${selectedLang}\n${content}\n\`\`\``;
+        async function sendText() {
+            if (isSending) return;
+            if (!textInputEl.value.trim()) return;
+
+            // Preserve leading indentation on code lines; only trim empty outer lines
+            let content = textInputEl.value.replace(/^(?:[ \t]*\r?\n)+|(?:\r?\n[ \t]*)+$/g, '');
+
+            if (selectedLang !== 'text') {
+                content = `:::ts-lang:${selectedLang}:::\n${content}`;
             }
 
-            const syncStatus = document.getElementById('syncStatus');
-            syncStatus.textContent = 'Syncing...';
-            syncStatus.className = 'absolute top-full left-0 pt-1 text-[10px] font-mono text-slate-400 whitespace-nowrap';
+            const syncBtn = document.getElementById('syncBtn');
+            isSending = true;
+            syncBtn.disabled = true;
+            setSyncStatus('Syncing...', 'text-slate-400');
 
             const { error } = await supabaseClient.rpc('add_room_text', {
                 p_room: currentRoom,
@@ -433,23 +462,27 @@
                 p_token: currentToken
             });
 
+            isSending = false;
+            syncBtn.disabled = false;
+
             if (error) {
-                syncStatus.textContent = 'Failed to sync.';
-                syncStatus.className = 'absolute top-full left-0 pt-1 text-[10px] font-mono text-red-400 whitespace-nowrap';
+                setSyncStatus('Failed to sync.', 'text-red-400', 3000);
                 console.error(error);
             } else {
                 textInputEl.value = '';
-                selectLang('auto', 'Auto');
-                syncStatus.textContent = 'Synced!';
-                syncStatus.className = 'absolute top-full left-0 pt-1 text-[10px] font-mono text-emerald-400 whitespace-nowrap';
-                setTimeout(() => syncStatus.textContent = '', 2000);
+                selectLang('text', 'Plain Text');
+                setSyncStatus('Synced!', 'text-emerald-400', 2000);
 
                 fetchTexts();
                 broadcastUpdate();
             }
         }
 
-        async function deleteText(id) {
+        async function deleteText(id, btn) {
+            if (btn.disabled) return;
+            btn.disabled = true;
+            btn.textContent = '...';
+
             const { error } = await supabaseClient.rpc('delete_room_text', {
                 p_room: currentRoom,
                 p_text_id: String(id),
@@ -457,6 +490,8 @@
             });
 
             if (error) {
+                btn.disabled = false;
+                btn.textContent = 'Delete';
                 alert('Failed to delete text.');
                 console.error(error);
             } else {
@@ -466,26 +501,11 @@
         }
 
         function parseContent(raw) {
-            const match = raw.match(/^```(\w+)\n([\s\S]*?)\n```$/);
+            const match = raw.match(/^:::ts-lang:(\w+):::\n([\s\S]*)$/);
             if (match) {
                 return { forcedLang: match[1].toLowerCase(), text: match[2] };
             }
             return { forcedLang: null, text: raw };
-        }
-
-        function looksLikeCode(text) {
-            const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-
-            const englishSentences = lines.filter(l =>
-                !/^(\/\/|\/\*|\*|#|\x3c!--)/.test(l) &&
-                !/[{};=<>]/.test(l) &&
-                (l.match(/\b[a-zA-Z]{2,}\b/g) || []).length >= 6
-            );
-            if (englishSentences.length >= 2 && englishSentences.length / lines.length >= 0.25) {
-                return false;
-            }
-
-            return /[{};]|=>|==|!=|<=|>=|&&|\|\||::|->|:=|^\s*(#{1,6}\s|\/\/|\/\*|import\s|from\s|def\s|class\s|function\s|const\s|let\s|var\s|SELECT\s|CREATE\s|<!doctype\b|<\/?(html|head|body|div|span|p|a|ul|li|script|style|button|input|form|section|header|footer|svg|path)\b)/im.test(text);
         }
 
         async function copyText(index, btn) {
@@ -496,9 +516,9 @@
 
             try {
                 await navigator.clipboard.writeText(text);
-                const original = btn.textContent;
+                clearTimeout(btn._copyTimer);
                 btn.textContent = 'Copied!';
-                setTimeout(() => btn.textContent = original, 1500);
+                btn._copyTimer = setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
             } catch (err) {
                 alert('Clipboard access denied.');
             }
@@ -523,25 +543,14 @@
                 const pre = document.createElement('pre');
                 const { forcedLang, text } = parseContent(item.content);
                 const code = document.createElement('code');
-                let detectedLang = null;
+                let activeLang = null;
 
                 if (window.hljs && forcedLang && forcedLang !== 'text') {
                     const hljsLang = forcedLang === 'html' ? 'xml' : forcedLang;
                     if (hljs.getLanguage(hljsLang)) {
                         code.innerHTML = hljs.highlight(text, { language: hljsLang }).value;
                         code.className = `hljs language-${hljsLang}`;
-                        detectedLang = forcedLang;
-                    } else {
-                        code.textContent = text;
-                    }
-                } else if (window.hljs && !forcedLang && text.length >= 15 && looksLikeCode(text)) {
-                    const result = hljs.highlightAuto(text, ALLOWED_LANGS);
-                    if (result.relevance >= 3 && result.language) {
-                        code.innerHTML = result.value;
-                        code.className = `hljs language-${result.language}`;
-                        detectedLang = (result.language === 'xml' && /<!doctype|<html|<div|<head|<body|\x3cscript/i.test(text))
-                            ? 'html'
-                            : result.language;
+                        activeLang = forcedLang;
                     } else {
                         code.textContent = text;
                     }
@@ -549,7 +558,7 @@
                     code.textContent = text;
                 }
 
-                pre.className = detectedLang
+                pre.className = activeLang
                     ? 'whitespace-pre font-mono text-sm text-slate-300 max-h-72 overflow-auto pb-2'
                     : 'whitespace-pre-wrap break-words font-mono text-sm text-slate-300 max-h-72 overflow-y-auto';
 
@@ -569,10 +578,10 @@
                 });
                 meta.appendChild(time);
 
-                if (detectedLang) {
+                if (activeLang) {
                     const langBadge = document.createElement('span');
                     langBadge.className = 'text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-800 text-emerald-400 border border-slate-700';
-                    langBadge.textContent = detectedLang;
+                    langBadge.textContent = activeLang;
                     meta.appendChild(langBadge);
                 }
 
@@ -581,9 +590,9 @@
 
                 if (currentRoom !== 'public') {
                     const delBtn = document.createElement('button');
-                    delBtn.className = 'bg-red-500/10 hover:bg-red-500/20 text-red-400 px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition';
+                    delBtn.className = 'bg-red-500/10 hover:bg-red-500/20 text-red-400 px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition disabled:opacity-50 disabled:cursor-not-allowed';
                     delBtn.textContent = 'Delete';
-                    delBtn.onclick = () => deleteText(item.id);
+                    delBtn.onclick = () => deleteText(item.id, delBtn);
                     actions.appendChild(delBtn);
                 }
 
