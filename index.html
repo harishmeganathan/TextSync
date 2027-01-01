@@ -34,22 +34,25 @@
     </div>
 
     <!-- Room Action Modal (Create / Enter) -->
-    <div id="roomModal" onclick="if (event.target === this) toggleModal('roomModal')" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div id="roomModal" onclick="if (event.target === this) toggleModal('roomModal')" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center overflow-y-auto z-50 p-4 pt-12 sm:pt-4">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full shadow-2xl space-y-4">
             <div class="flex justify-between items-center">
                 <h3 id="roomModalTitle" class="text-xl font-black text-emerald-400">Create Room</h3>
                 <button onclick="toggleModal('roomModal')" class="text-slate-500 hover:text-slate-300 text-lg font-bold">&times;</button>
             </div>
 
-            <form id="roomForm" onsubmit="handleRoomSubmit(event)" class="space-y-3">
+            <form id="roomForm" onsubmit="handleRoomSubmit(event)" autocomplete="off" class="space-y-3">
                 <div>
                     <label class="block text-xs text-slate-400 mb-1">Room Name</label>
                     <input type="text" id="modalRoomName" required placeholder="e.g. my-laptop-99"
+                        autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
                         class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm font-mono focus:outline-none focus:border-emerald-500">
                 </div>
                 <div>
                     <label class="block text-xs text-slate-400 mb-1">Password</label>
-                    <input type="password" id="modalRoomPassword" required minlength="4" placeholder="Min. 4 characters"
+                    <input type="text" id="modalRoomPassword" required minlength="4" placeholder="Min. 4 characters"
+                        autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
+                        style="-webkit-text-security: disc;"
                         class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm font-mono focus:outline-none focus:border-emerald-500">
                 </div>
 
@@ -189,6 +192,10 @@
             { value: 'typescript', label: 'TypeScript' },
             { value: 'yaml', label: 'YAML' }
         ];
+
+        const LANG_LABEL_MAP = Object.fromEntries(
+            LANG_OPTIONS.filter(opt => opt.value).map(opt => [opt.value, opt.label])
+        );
 
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -538,7 +545,7 @@
 
             texts.forEach((item, index) => {
                 const card = document.createElement('div');
-                card.className = 'bg-slate-900 border border-slate-800 rounded-xl p-4 hover:border-slate-700 transition';
+                card.className = 'bg-slate-900 border border-slate-800 rounded-xl overflow-hidden hover:border-slate-700 transition';
 
                 const pre = document.createElement('pre');
                 const { forcedLang, text } = parseContent(item.content);
@@ -558,52 +565,60 @@
                     code.textContent = text;
                 }
 
-                pre.className = activeLang
-                    ? 'whitespace-pre font-mono text-sm text-slate-300 max-h-72 overflow-auto pb-2'
-                    : 'whitespace-pre-wrap break-words font-mono text-sm text-slate-300 max-h-72 overflow-y-auto';
-
-                pre.appendChild(code);
-
-                const footer = document.createElement('div');
-                footer.className = 'flex justify-between items-center border-t border-slate-800 pt-3 mt-3';
+                // Dedicated top header bar
+                const header = document.createElement('div');
+                header.className = 'flex justify-between items-center gap-2 px-4 py-2 bg-slate-800/40 border-b border-slate-800';
 
                 const meta = document.createElement('div');
-                meta.className = 'flex items-center gap-2';
+                meta.className = 'flex items-center gap-2 min-w-0';
+
+                const langLabel = document.createElement('span');
+                langLabel.className = activeLang
+                    ? 'text-xs font-mono font-semibold text-emerald-400 shrink-0'
+                    : 'text-xs font-mono text-slate-400 shrink-0';
+                langLabel.textContent = activeLang ? (LANG_LABEL_MAP[activeLang] || activeLang) : 'Plain Text';
+                meta.appendChild(langLabel);
+
+                const sep = document.createElement('span');
+                sep.className = 'text-slate-700 text-xs select-none';
+                sep.textContent = '·';
+                meta.appendChild(sep);
 
                 const time = document.createElement('span');
-                time.className = 'text-[10px] text-slate-500 font-mono';
+                time.className = 'text-[10px] text-slate-500 font-mono truncate';
                 time.textContent = new Date(item.created_at).toLocaleString([], {
                     dateStyle: 'medium',
-                    timeStyle: 'short'
-                });
+                    timeStyle: 'short',
+                    hour12: true
+                }).replace(/\b(am|pm)\b/gi, m => m.toUpperCase());
                 meta.appendChild(time);
 
-                if (activeLang) {
-                    const langBadge = document.createElement('span');
-                    langBadge.className = 'text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-800 text-emerald-400 border border-slate-700';
-                    langBadge.textContent = activeLang;
-                    meta.appendChild(langBadge);
-                }
-
                 const actions = document.createElement('div');
-                actions.className = 'flex gap-2';
+                actions.className = 'flex items-center gap-2 shrink-0';
 
                 if (currentRoom !== 'public') {
                     const delBtn = document.createElement('button');
-                    delBtn.className = 'bg-red-500/10 hover:bg-red-500/20 text-red-400 px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition disabled:opacity-50 disabled:cursor-not-allowed';
+                    delBtn.className = 'bg-red-500/10 hover:bg-red-500/20 text-red-400 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition disabled:opacity-50 disabled:cursor-not-allowed';
                     delBtn.textContent = 'Delete';
                     delBtn.onclick = () => deleteText(item.id, delBtn);
                     actions.appendChild(delBtn);
                 }
 
                 const copyBtn = document.createElement('button');
-                copyBtn.className = 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition';
+                copyBtn.className = 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition';
                 copyBtn.textContent = 'Copy';
                 copyBtn.onclick = () => copyText(index, copyBtn);
                 actions.appendChild(copyBtn);
 
-                footer.append(meta, actions);
-                card.append(pre, footer);
+                header.append(meta, actions);
+
+                pre.className = activeLang
+                    ? 'whitespace-pre font-mono text-sm text-slate-300 max-h-72 overflow-auto p-4'
+                    : 'whitespace-pre-wrap break-words font-mono text-sm text-slate-300 max-h-72 overflow-y-auto p-4';
+
+                pre.appendChild(code);
+
+                card.append(header, pre);
                 feed.appendChild(card);
             });
         }
