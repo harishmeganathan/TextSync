@@ -4,11 +4,11 @@
 
 **Instant cross-device text and code sync**
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-TextSync-10b981?style=for-the-badge&logo=githubpages&logoColor=white)](https://harishmeganathan.github.io/TextSync/)
-[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL_%2B_Realtime-3ecf8e?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38bdf8?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![Highlight.js](https://img.shields.io/badge/Highlight.js-28_Languages-f59e0b?style=for-the-badge&logo=javascript&logoColor=white)](https://highlightjs.org/)
-[![Zero Build](https://img.shields.io/badge/Zero_Build-Single_HTML-6366f1?style=for-the-badge&logo=html5&logoColor=white)](#)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-TextSync-10b981?style=for-the-badge&logo=githubpages&logoColor=white)](https://harishmeganathan.github.io/TextSync/)
+[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL%20%2B%20Realtime-3ecf8e?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-38bdf8?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![Highlight.js](https://img.shields.io/badge/Highlight.js-27%20Languages-f59e0b?style=for-the-badge&logo=javascript&logoColor=white)](https://highlightjs.org)
+![Zero Build](https://img.shields.io/badge/Zero%20Build-Single%20HTML-6366f1?style=for-the-badge&logo=html5&logoColor=white)
 
 </div>
 
@@ -16,13 +16,11 @@
 
 ## ✨ Features
 
-- **⚡ Instant Cross-Device Sync** — Real-time updates powered by Supabase Broadcast. Sync on your laptop and see it immediately on your phone.
-- **🔓 Public & Private Rooms** — Use the default **Public Room** (1-hour auto-expiry) for quick transfers, or create a password-protected **Private Room** with per-snippet deletion.
-- **🎨 Smart Syntax Highlighting** — Auto-detects code using Highlight.js (`atom-one-dark`) with a custom syntax-gating check (`looksLikeCode`) so plain English paragraphs never get falsely highlighted.
-- **⌨️ Custom A–Z Language Picker** — Override auto-detection anytime with 27+ languages or `Plain Text`. Supports **Arrow Up/Down**, **Escape**, **Enter**, and **type-to-jump** (press `p` to cycle *Plain Text → Perl → PHP → Python*, or type `py` to jump straight to *Python*).
-- **📐 Adaptive Code & Text Layout** — Code blocks preserve exact indentation with thin dark horizontal & vertical scrollbars; plain text wraps cleanly at word boundaries.
-- **📋 Clean One-Click Copy** — Copies the raw text or code directly to your clipboard with zero markdown wrapper artifacts.
-- **🚀 Keyboard-First Workflow** — Press `Ctrl + Enter` (or `Cmd + Enter` on macOS) to sync immediately.
+- **Public Room:** Open by default for quick, non-sensitive transfers. Synced texts expire automatically after 1 hour.
+- **Private Rooms:** Create or enter password-protected rooms to sync snippets privately across devices, with delete support for individual items.
+- **Realtime Sync:** Updates broadcast immediately to all connected devices in the same room via Supabase Realtime.
+- **Syntax Highlighting:** Defaults to wrapped plain text, with an optional keyboard-navigable language picker (27 languages) powered by Highlight.js.
+- **Keyboard & Copy Controls:** Press `Ctrl+Enter` (`Cmd+Enter` on macOS) to sync, `Esc` to close modals/menus, and one-click **Copy** for clean text without formatting markers.
 
 ---
 
@@ -46,19 +44,20 @@
 
 ## 🛠️ Tech Stack
 
-- **Frontend:** Vanilla HTML5, JavaScript (ES6+), [Tailwind CSS](https://tailwindcss.com/) (CDN), [Highlight.js](https://highlightjs.org/) (`11.9.0`)
-- **Backend:** [Supabase](https://supabase.com/) (PostgreSQL, `pgcrypto`, RPCs, Realtime Broadcast)
-- **Hosting:** [GitHub Pages](https://pages.github.com/)
+- **Frontend:** Single-file `index.html`, Tailwind CSS (CDN), Highlight.js (CDN)
+- **Backend:** Supabase PostgreSQL, RPC functions, `pgcrypto`, Realtime Broadcast
+- **Hosting:** GitHub Pages
 
 ---
 
-## 🚀 Usage
+## 🚀 Run Locally
 
-1. **Open [TextSync](https://harishmeganathan.github.io/TextSync/)** on any two devices.
-2. **Public Mode (Default):** Paste text or code, optionally pick a language from the dropdown, and click **Sync Now** (or press `Ctrl + Enter`).
-3. **Private Mode:**
-   - Click **Create Room** on Device 1 to set a room name and password (min. 4 characters).
-   - Click **Enter Room** on Device 2 with the same credentials to sync privately.
-   - Click **Leave Room** anytime to return to the public stream.
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/harishmeganathan/TextSync.git
+   cd TextSync
+   ```
 
----
+2. Open `index.html` directly in your browser—no build step or dependencies required.
+
+*(To connect your own backend, replace `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `index.html` with your Supabase project credentials.)*
